@@ -6,6 +6,7 @@ import com.example.demo.dragon.Raridade;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
@@ -37,6 +38,10 @@ public record DragonRequest(
 
         @NotBlank(message = "a foto de perfil é obrigatória")
         @Size(max = 1000, message = "a foto de perfil deve ter no máximo 1000 caracteres")
+        // Só endereço https ou nome/caminho relativo de imagem (ex.: Terra_Dragon_i1.webp).
+        // Bloqueia esquemas perigosos (javascript:, data:) e fuga de pasta (../).
+        @Pattern(regexp = "^(https://[^\\s\"'<>\\\\]+|(?!.*\\.\\.)[A-Za-z0-9._/-]+)$",
+                message = "a foto de perfil deve ser um endereço https ou o nome do arquivo da imagem")
         String fotoPerfil,
 
         @NotBlank(message = "a descrição é obrigatória")

@@ -24,6 +24,16 @@ public class DragonService {
     @Transactional(readOnly = true)
     public List<DragonResponse> buscar(String nome, Elemento elemento, Raridade raridade, Integer numero, Fonte fonte) {
         String nomeNormalizado = (nome == null || nome.isBlank()) ? null : nome.trim();
+        if (nomeNormalizado != null && nomeNormalizado.length() > 120) {
+            throw new IllegalArgumentException("O nome buscado deve ter no máximo 120 caracteres.");
+        }
+        if (nomeNormalizado != null) {
+            // %, _ e \ são curingas do LIKE: escapados, viram texto comum na busca.
+            nomeNormalizado = nomeNormalizado
+                    .replace("\\", "\\\\")
+                    .replace("%", "\\%")
+                    .replace("_", "\\_");
+        }
         List<Dragon> encontrados = repositorio.buscar(nomeNormalizado, elemento, raridade, numero, fonte);
         return DragonResponse.de(encontrados);
     }

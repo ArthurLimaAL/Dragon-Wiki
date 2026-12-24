@@ -60,13 +60,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({MethodArgumentTypeMismatchException.class, ConversionFailedException.class, IllegalArgumentException.class})
     public ResponseEntity<ApiErro> tratarParametroInvalido(Exception ex, HttpServletRequest requisicao) {
-        return resposta(HttpStatus.BAD_REQUEST, mensagemMaisEspecifica(ex), List.of(), requisicao);
+        return resposta(HttpStatus.BAD_REQUEST, mensagemSegura(ex), List.of(), requisicao);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiErro> tratarCorpoInvalido(HttpMessageNotReadableException ex, HttpServletRequest requisicao) {
         return resposta(HttpStatus.BAD_REQUEST,
-                "Corpo da requisição inválido: " + mensagemMaisEspecifica(ex), List.of(), requisicao);
+                "Corpo da requisição inválido: " + mensagemSegura(ex), List.of(), requisicao);
     }
 
     @ExceptionHandler(Exception.class)
@@ -82,16 +82,24 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Desce na cadeia de causas para achar a mensagem mais útil
+     * Só devolve mensagens que a própria aplicação escreveu para o usuário
      * (por exemplo, "Elemento inválido: 'xyz'. Valores aceitos: ...").
+     * Mensagens internas de bibliotecas/banco ficam no log do servidor,
+     * para não vazar nomes de classes, tabelas ou detalhes da implementação.
      */
-    private String mensagemMaisEspecifica(Throwable ex) {
-        String mensagem = ex.getMessage();
-        for (Throwable causa = ex.getCause(); causa != null; causa = causa.getCause()) {
-            if (causa.getMessage() != null && !causa.getMessage().isBlank()) {
-                mensagem = causa.getMessage();
+    private String mensagemSegura(Throwable ex) {
+        for (Throwable causa = ex; causa != null; causa = causa.getCause()) {
+            String mensagem = causa.getMessage();
+            if (mensagem != null && ehMensagemParaUsuario(mensagem)) {
+                return mensagem;
             }
         }
-        return (mensagem == null || mensagem.isBlank()) ? "Requisição inválida." : mensagem;
+        return "Requisição inválida. Confira os valores enviados.";
+    }
+
+    private boolean ehMensagemParaUsuario(String mensagem) {
+        return mensagem.contains("inválido:")
+                || mensagem.contains("inválida:")
+                || mensagem.startsWith("O nome buscado");
     }
 }

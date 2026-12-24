@@ -30,7 +30,7 @@ public interface DragonRepository extends JpaRepository<Dragon, Long> {
             left join d.elementosRow e
             left join d.fontesRow f
             where (cast(:nome as string) is null
-                   or lower(d.nome) like lower(concat('%', cast(:nome as string), '%')))
+                   or lower(d.nome) like lower(concat('%', cast(:nome as string), '%')) escape '\\')
               and (:elemento is null or e.elemento = :elemento or e.elemento2 = :elemento)
               and (:raridade is null or d.raridade = :raridade)
               and (:numero is null or d.numero = :numero)

@@ -57,6 +57,7 @@ function criarDesenho() {
 function criarImagem(dragao) {
   if (!dragao.imagem) return criarDesenho();
   const img = criar("img");
+  img.referrerPolicy = "no-referrer";
   img.src = dragao.imagem;
   img.alt = "";
   // Se a foto ainda não existir, volta para o desenho colorido.
@@ -172,8 +173,14 @@ ajustarPainel();
 // nome do arquivo ("Terra_Dragon_i1.webp"), que procuramos em imagens/.
 function caminhoFoto(fotoPerfil) {
   if (!fotoPerfil) return null;
-  if (/^https?:\/\//.test(fotoPerfil) || fotoPerfil.includes("/")) return fotoPerfil;
-  return `imagens/${fotoPerfil}`;
+  // Só https ou nome/caminho relativo de imagem. Qualquer outra coisa
+  // (javascript:, data:, ../, //outro-site) cai no desenho de exemplo.
+  if (/^https:\/\/[^\s"'<>]+$/.test(fotoPerfil)) return fotoPerfil;
+  if (/^[A-Za-z0-9._/-]+$/.test(fotoPerfil) && !fotoPerfil.includes("..")
+      && !fotoPerfil.startsWith("/")) {
+    return fotoPerfil.includes("/") ? fotoPerfil : `imagens/${fotoPerfil}`;
+  }
+  return null;
 }
 
 // Busca as opções de filtro e os dragões na API e monta a tela.
