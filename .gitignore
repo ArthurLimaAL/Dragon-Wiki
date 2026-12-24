@@ -39,3 +39,12 @@ build/
 
 # Logs locais
 log.txt
+*.log
+
+### Chaves e credenciais (nunca commitar) ###
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+service-account*.json

@@ -32,6 +32,9 @@ class DragonApiTest {
     @Autowired
     private MockMvc mockMvc;
 
+    /** Mesma chave de src/test/resources/application.properties. */
+    private static final String CHAVE_DE_TESTE = "chave-de-teste-com-mais-de-24-caracteres";
+
     @Autowired
     private DragonRepository repositorio;
 
@@ -167,7 +170,7 @@ class DragonApiTest {
                 }
                 """;
 
-        mockMvc.perform(post("/api/dragons").contentType(MediaType.APPLICATION_JSON).content(corpo))
+        mockMvc.perform(post("/api/dragons").header("X-API-Key", CHAVE_DE_TESTE).contentType(MediaType.APPLICATION_JSON).content(corpo))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNumber())
                 .andExpect(jsonPath("$.nome").value("Fumarel"))
@@ -192,7 +195,7 @@ class DragonApiTest {
                 }
                 """;
 
-        mockMvc.perform(post("/api/dragons").contentType(MediaType.APPLICATION_JSON).content(corpo))
+        mockMvc.perform(post("/api/dragons").header("X-API-Key", CHAVE_DE_TESTE).contentType(MediaType.APPLICATION_JSON).content(corpo))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409));
     }
@@ -212,7 +215,7 @@ class DragonApiTest {
                 }
                 """;
 
-        mockMvc.perform(post("/api/dragons").contentType(MediaType.APPLICATION_JSON).content(corpo))
+        mockMvc.perform(post("/api/dragons").header("X-API-Key", CHAVE_DE_TESTE).contentType(MediaType.APPLICATION_JSON).content(corpo))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.mensagem").value("Dados inválidos."))
                 .andExpect(jsonPath("$.detalhes", hasItems(
@@ -239,6 +242,7 @@ class DragonApiTest {
                 """;
 
         mockMvc.perform(put("/api/dragons/" + idDo("Ignis"))
+                        .header("X-API-Key", CHAVE_DE_TESTE)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(corpo))
                 .andExpect(status().isOk())
@@ -252,11 +256,75 @@ class DragonApiTest {
     void remover() throws Exception {
         Long id = idDo("Aquor");
 
-        mockMvc.perform(delete("/api/dragons/" + id))
+        mockMvc.perform(delete("/api/dragons/" + id).header("X-API-Key", CHAVE_DE_TESTE))
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/dragons/" + id))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("POST sem a chave de API devolve 401 e não cria nada")
+    void criarSemChave() throws Exception {
+        String corpo = """
+                {
+                  "nome": "Invasor",
+                  "elementos": ["FOGO"],
+                  "fontes": ["LOJA"],
+                  "raridade": "comum",
+                  "numero": 99,
+                  "fotoPerfil": "https://exemplo.com/invasor.png",
+                  "descricao": "Tentativa sem chave."
+                }
+                """;
+
+        mockMvc.perform(post("/api/dragons").contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401));
+
+        mockMvc.perform(get("/api/dragons").param("numero", "99"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    @DisplayName("DELETE com chave errada devolve 401 e mantém o dragão")
+    void removerComChaveErrada() throws Exception {
+        Long id = idDo("Aquor");
+
+        mockMvc.perform(delete("/api/dragons/" + id).header("X-API-Key", "chave-errada"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/dragons/" + id))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("POST com fotoPerfil perigosa (javascript:) devolve 400")
+    void criarComFotoPerigosa() throws Exception {
+        String corpo = """
+                {
+                  "nome": "Perigoso",
+                  "elementos": ["FOGO"],
+                  "fontes": ["LOJA"],
+                  "raridade": "comum",
+                  "numero": 98,
+                  "fotoPerfil": "javascript:alert(1)",
+                  "descricao": "Foto com esquema perigoso."
+                }
+                """;
+
+        mockMvc.perform(post("/api/dragons").header("X-API-Key", CHAVE_DE_TESTE)
+                        .contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("busca por nome trata % como texto comum, não como curinga")
+    void buscarNomeComCuringa() throws Exception {
+        mockMvc.perform(get("/api/dragons").param("nome", "%"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test

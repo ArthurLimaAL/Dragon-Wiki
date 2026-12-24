@@ -1,0 +1,12 @@
+# Avisa quando uma dependência (Maven ou GitHub Actions) tem atualização,
+# incluindo correções de segurança, abrindo um pull request para revisar.
+version: 2
+updates:
+  - package-ecosystem: "maven"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
